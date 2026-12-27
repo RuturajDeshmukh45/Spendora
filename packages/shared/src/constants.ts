@@ -1,0 +1,110 @@
+export const SUPPORTED_CURRENCIES = [
+  'USD',
+  'EUR',
+  'GBP',
+  'INR',
+  'CAD',
+  'AUD',
+  'JPY',
+] as const;
+
+export type CurrencyCode = (typeof SUPPORTED_CURRENCIES)[number];
+
+export const CURRENCY_DECIMALS: Record<CurrencyCode, number> = {
+  USD: 2,
+  EUR: 2,
+  GBP: 2,
+  INR: 2,
+  CAD: 2,
+  AUD: 2,
+  JPY: 0,
+};
+
+export const SUPPORTED_DATE_FORMATS = [
+  'YYYY-MM-DD',
+  'MM/DD/YYYY',
+  'DD/MM/YYYY',
+] as const;
+
+export type DateFormatOption = (typeof SUPPORTED_DATE_FORMATS)[number];
+
+export const TRANSACTION_TYPES = ['income', 'expense'] as const;
+export type TransactionType = (typeof TRANSACTION_TYPES)[number];
+
+export const ROLE_NAMES = ['user', 'power_user', 'admin'] as const;
+export type RoleName = (typeof ROLE_NAMES)[number];
+
+export const PERMISSIONS = {
+  TRANSACTIONS_READ_OWN: 'transactions:read:own',
+  TRANSACTIONS_WRITE_OWN: 'transactions:write:own',
+  CATEGORIES_READ: 'categories:read',
+  CATEGORIES_WRITE_OWN: 'categories:write:own',
+  BUDGETS_READ_OWN: 'budgets:read:own',
+  BUDGETS_WRITE_OWN: 'budgets:write:own',
+  REPORTS_READ_OWN: 'reports:read:own',
+  REPORTS_EXPORT_OWN: 'reports:export:own',
+  AUDIT_READ_OWN: 'audit:read:own',
+  ADMIN_AUDIT_READ: 'admin:audit:read',
+  ADMIN_DLQ_MANAGE: 'admin:dlq:manage',
+  ADMIN_METRICS_READ: 'admin:metrics:read',
+} as const;
+
+export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+export const ROLE_PERMISSIONS: Record<RoleName, readonly Permission[]> = {
+  user: [
+    PERMISSIONS.TRANSACTIONS_READ_OWN,
+    PERMISSIONS.TRANSACTIONS_WRITE_OWN,
+    PERMISSIONS.CATEGORIES_READ,
+    PERMISSIONS.CATEGORIES_WRITE_OWN,
+    PERMISSIONS.BUDGETS_READ_OWN,
+    PERMISSIONS.BUDGETS_WRITE_OWN,
+    PERMISSIONS.REPORTS_READ_OWN,
+    PERMISSIONS.REPORTS_EXPORT_OWN,
+    PERMISSIONS.AUDIT_READ_OWN,
+  ],
+  power_user: [
+    PERMISSIONS.TRANSACTIONS_READ_OWN,
+    PERMISSIONS.TRANSACTIONS_WRITE_OWN,
+    PERMISSIONS.CATEGORIES_READ,
+    PERMISSIONS.CATEGORIES_WRITE_OWN,
+    PERMISSIONS.BUDGETS_READ_OWN,
+    PERMISSIONS.BUDGETS_WRITE_OWN,
+    PERMISSIONS.REPORTS_READ_OWN,
+    PERMISSIONS.REPORTS_EXPORT_OWN,
+    PERMISSIONS.AUDIT_READ_OWN,
+  ],
+  admin: [
+    PERMISSIONS.TRANSACTIONS_READ_OWN,
+    PERMISSIONS.TRANSACTIONS_WRITE_OWN,
+    PERMISSIONS.CATEGORIES_READ,
+    PERMISSIONS.CATEGORIES_WRITE_OWN,
+    PERMISSIONS.BUDGETS_READ_OWN,
+    PERMISSIONS.BUDGETS_WRITE_OWN,
+    PERMISSIONS.REPORTS_READ_OWN,
+    PERMISSIONS.REPORTS_EXPORT_OWN,
+    PERMISSIONS.AUDIT_READ_OWN,
+    PERMISSIONS.ADMIN_AUDIT_READ,
+    PERMISSIONS.ADMIN_DLQ_MANAGE,
+    PERMISSIONS.ADMIN_METRICS_READ,
+  ],
+};
+
+export const DEFAULT_PAGE_SIZE = 20;
+export const MAX_PAGE_SIZE = 100;
+
+export const ERROR_CODES = {
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  CSRF_INVALID: 'CSRF_INVALID',
+  NOT_FOUND: 'NOT_FOUND',
+  CONFLICT: 'CONFLICT',
+  IDEMPOTENCY_CONFLICT: 'IDEMPOTENCY_CONFLICT',
+  RATE_LIMITED: 'RATE_LIMITED',
+  SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+  TIMEOUT: 'TIMEOUT',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+} as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
