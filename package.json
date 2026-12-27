@@ -12,9 +12,9 @@
     "dev:worker": "npm --workspace=@spendora/api run dev:worker",
     "dev:web": "npm --workspace=@spendora/web run dev",
     "build": "npm --workspace=@spendora/shared run build && npm --workspace=@spendora/api run build && npm --workspace=@spendora/web run build",
-    "typecheck": "npm --workspace=@spendora/shared run typecheck && npm --workspace=@spendora/api run typecheck && npm --workspace=@spendora/web run typecheck",
-    "lint": "npm --workspace=@spendora/shared run lint && npm --workspace=@spendora/api run lint && npm --workspace=@spendora/web run lint",
-    "test": "npm --workspace=@spendora/shared run test && npm --workspace=@spendora/api run test && npm --workspace=@spendora/web run test",
+    "typecheck": "npm --workspace=@spendora/shared run build && npm --workspace=@spendora/shared run typecheck && npm --workspace=@spendora/api run typecheck && npm --workspace=@spendora/web run typecheck",
+    "lint": "npm --workspace=@spendora/shared run build && npm --workspace=@spendora/shared run lint && npm --workspace=@spendora/api run lint && npm --workspace=@spendora/web run lint",
+    "test": "npm --workspace=@spendora/shared run build && npm --workspace=@spendora/shared run test && npm --workspace=@spendora/api run test && npm --workspace=@spendora/web run test",
     "migrate": "npm --workspace=@spendora/api run migrate",
     "seed": "npm --workspace=@spendora/api run seed"
   },

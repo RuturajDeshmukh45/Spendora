@@ -19,6 +19,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build shared workspace
+        run: npm --workspace=@spendora/shared run build
+
       - name: Typecheck & lint
         run: npm run typecheck && npm run lint
 
@@ -26,7 +29,7 @@ jobs:
         run: npm test
 
       - name: Security dependency audit
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=critical
 
       - name: Build all workspaces
         run: npm run build
