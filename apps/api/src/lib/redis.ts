@@ -22,14 +22,31 @@ export interface CacheAndQueueClient {
  */
 export function createRedisClient(redisUrl = env.REDIS_URL): CacheAndQueueClient {
   const redis = new Redis(redisUrl, {
-    maxRetriesPerRequest: 2,
+    maxRetriesPerRequest: 1,
     connectTimeout: 2000,
     enableReadyCheck: true,
     lazyConnect: true,
+    retryStrategy(times) {
+      return Math.min(times * 1500, 15000);
+    },
   });
 
+  let lastWarnAt = 0;
   redis.on('error', (err) => {
-    logger.warn({ err: err.message }, 'Redis connection warning');
+    const now = Date.now();
+    if (now - lastWarnAt < 30000) return;
+    lastWarnAt = now;
+    const detail =
+      err.message ||
+      (err as NodeJS.ErrnoException).code ||
+      (err instanceof AggregateError
+        ? err.errors
+            .map((e) => (e as Error)?.message || (e as NodeJS.ErrnoException)?.code)
+            .filter(Boolean)
+            .join(', ')
+        : '') ||
+      'Redis unreachable';
+    logger.warn({ err: detail }, 'Redis connection warning (running in degraded/DB fallback mode)');
   });
 
   const breaker = new CircuitBreaker({
@@ -97,10 +114,18 @@ export function createRedisClient(redisUrl = env.REDIS_URL): CacheAndQueueClient
       );
     },
     async enqueueJob(queueName: string, payload: string): Promise<void> {
-      await redis.rpush(queueName, payload);
+      await breaker.execute(
+        async () => {
+          await redis.rpush(queueName, payload);
+        },
+        () => undefined,
+      );
     },
     async dequeueJob(queueName: string): Promise<string | null> {
-      return redis.lpop(queueName);
+      return breaker.execute(
+        async () => redis.lpop(queueName),
+        () => null,
+      );
     },
     async getQueueLength(queueName: string): Promise<number> {
       return breaker.execute(

@@ -203,13 +203,26 @@ async function runWorker(): Promise<void> {
 
   while (!stopping) {
     try {
+      let msg: QueueMessage | null = null;
       const raw = await cache.dequeueJob(EXPORT_QUEUE_KEY);
-      if (!raw) {
-        await new Promise((r) => setTimeout(r, 1000));
+      if (raw) {
+        msg = JSON.parse(raw) as QueueMessage;
+      } else {
+        // Fallback poll from PostgreSQL so exports still process if Redis is unavailable
+        const pendingRes = await db.query<{ id: string; user_id: string }>(
+          `SELECT id, user_id FROM export_jobs WHERE status = 'queued' ORDER BY created_at ASC LIMIT 1`,
+        );
+        const pending = pendingRes.rows[0];
+        if (pending) {
+          msg = { jobId: pending.id, userId: pending.user_id };
+        }
+      }
+
+      if (!msg) {
+        await new Promise((r) => setTimeout(r, 2500));
         continue;
       }
 
-      const msg = JSON.parse(raw) as QueueMessage;
       activeJobs += 1;
       try {
         await Promise.race([
@@ -222,11 +235,11 @@ async function runWorker(): Promise<void> {
         activeJobs -= 1;
       }
     } catch (err) {
-      logger.error(
-        { err: err instanceof Error ? err.message : 'unknown' },
-        'Worker polling iteration error',
+      logger.warn(
+        { err: err instanceof Error ? err.message || 'Database/Redis unavailable' : 'unknown' },
+        'Worker polling paused; retrying in 10s',
       );
-      await new Promise((r) => setTimeout(r, 2000));
+      await new Promise((r) => setTimeout(r, 10000));
     }
   }
 }

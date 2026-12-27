@@ -61,37 +61,72 @@ export function errorHandler(
     return;
   }
 
-  // Handle PostgreSQL unique / foreign key violations without leaking SQL details
-  if (typeof err === 'object' && err !== null && 'code' in err) {
-    const pgCode = String((err as { code?: unknown }).code);
-    if (pgCode === '23505') {
-      res.status(409).json({
-        error: {
-          code: ERROR_CODES.CONFLICT,
-          message: 'A matching record already exists.',
-          requestId,
-        },
-      } satisfies ApiErrorResponse);
-      return;
-    }
-    if (pgCode === '23503') {
-      res.status(400).json({
-        error: {
-          code: ERROR_CODES.VALIDATION_ERROR,
-          message: 'Referenced resource does not exist or cannot be removed while in use.',
-          requestId,
-        },
-      } satisfies ApiErrorResponse);
-      return;
-    }
+  // Handle PostgreSQL connectivity / uninitialized schema / constraint violations without leaking SQL details
+  const errCode =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : err instanceof AggregateError
+        ? String((err.errors[0] as { code?: unknown } | undefined)?.code ?? '')
+        : '';
+
+  if (errCode === 'ECONNREFUSED' || errCode === 'ENOTFOUND' || errCode === '57P01') {
+    res.status(503).json({
+      error: {
+        code: ERROR_CODES.SERVICE_UNAVAILABLE,
+        message: 'Database is currently unavailable. Start PostgreSQL & Redis (docker compose up -d postgres redis) and try again.',
+        requestId,
+      },
+    } satisfies ApiErrorResponse);
+    return;
   }
+
+  if (errCode === '42P01' || errCode === '42703') {
+    res.status(503).json({
+      error: {
+        code: ERROR_CODES.SERVICE_UNAVAILABLE,
+        message: 'Database schema is not up to date. Run "npm run migrate" and try again.',
+        requestId,
+      },
+    } satisfies ApiErrorResponse);
+    return;
+  }
+
+  if (errCode === '23505') {
+    res.status(409).json({
+      error: {
+        code: ERROR_CODES.CONFLICT,
+        message: 'A matching record already exists.',
+        requestId,
+      },
+    } satisfies ApiErrorResponse);
+    return;
+  }
+
+  if (errCode === '23503') {
+    res.status(400).json({
+      error: {
+        code: ERROR_CODES.VALIDATION_ERROR,
+        message: 'Referenced resource does not exist or cannot be removed while in use.',
+        requestId,
+      },
+    } satisfies ApiErrorResponse);
+    return;
+  }
+
+  const errMessage =
+    err instanceof AggregateError
+      ? err.errors.map((e) => (e as Error)?.message || (e as { code?: string })?.code).filter(Boolean).join('; ') || 'AggregateError'
+      : err instanceof Error
+        ? err.message
+        : 'Unexpected failure';
 
   logger.error(
     {
       requestId,
       traceId: req.traceId,
       errName: err instanceof Error ? err.name : 'UnknownError',
-      errMessage: err instanceof Error ? err.message : 'Unexpected failure',
+      errCode,
+      errMessage,
     },
     'Unhandled API error',
   );
