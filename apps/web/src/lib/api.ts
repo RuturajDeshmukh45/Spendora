@@ -1,7 +1,12 @@
 import type { ApiErrorDetail, ApiErrorResponse } from '@spendora/shared';
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || 'http://localhost:4000/api/v1';
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ||
+  (typeof window !== 'undefined' &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1'
+    ? '/api/v1'
+    : 'http://localhost:4000/api/v1');
 
 export class SpendoraApiError extends Error {
   constructor(

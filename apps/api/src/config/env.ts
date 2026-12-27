@@ -21,7 +21,7 @@ const envSchema = z.object({
     .default('postgres://spendora_app:spendora_dev_pass@localhost:5433/spendora'),
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(20),
   DATABASE_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(5000),
-  REDIS_URL: z.string().default('redis://localhost:6379'),
+  REDIS_URL: z.string().default(process.env.VERCEL ? '' : 'redis://localhost:6379'),
   REDIS_CACHE_TTL_SECONDS: z.coerce.number().int().min(5).max(3600).default(60),
   SESSION_SECRET: z
     .string()

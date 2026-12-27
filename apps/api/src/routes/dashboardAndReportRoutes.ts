@@ -19,9 +19,10 @@ import { AppError } from '../lib/errors.js';
 import type { CacheAndQueueClient } from '../lib/redis.js';
 import { createAuthMiddleware } from '../middleware/auth.js';
 import type { AuditService } from '../services/auditService.js';
+import { EXPORT_QUEUE_KEY, processExportJob } from '../services/exportService.js';
 import type { IdempotencyService } from '../services/idempotencyService.js';
 
-export const EXPORT_QUEUE_KEY = 'spendora:exports:queue';
+export { EXPORT_QUEUE_KEY };
 
 function getDefaultDateRange(): { dateFrom: string; dateTo: string } {
   const now = new Date();
@@ -323,11 +324,27 @@ export function createReportsRouter(deps: {
               [userId, input.format, JSON.stringify(input)],
             );
 
-            const job = mapExportJob(inserted.rows[0]!);
-            await cache.enqueueJob(
-              EXPORT_QUEUE_KEY,
-              JSON.stringify({ jobId: job.id, userId, requestId: req.requestId }),
-            );
+            let job = mapExportJob(inserted.rows[0]!);
+            if (!env.REDIS_URL.trim() || process.env.VERCEL) {
+              await processExportJob(db, cache, {
+                jobId: job.id,
+                userId,
+                requestId: req.requestId,
+              });
+              const refreshed = await db.query<ExportJobRow>(
+                `SELECT id, user_id, status, format, filters, error_message, attempts, created_at, updated_at
+                 FROM export_jobs WHERE id = $1 AND user_id = $2`,
+                [job.id, userId],
+              );
+              if (refreshed.rows[0]) {
+                job = mapExportJob(refreshed.rows[0]);
+              }
+            } else {
+              await cache.enqueueJob(
+                EXPORT_QUEUE_KEY,
+                JSON.stringify({ jobId: job.id, userId, requestId: req.requestId }),
+              );
+            }
 
             await audit.log({
               actorUserId: userId,

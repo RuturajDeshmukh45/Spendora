@@ -17,12 +17,24 @@ export interface DatabaseClient extends DbExecutor {
 }
 
 export function createPgDatabase(connectionString = env.DATABASE_URL): DatabaseClient {
+  const useSsl =
+    connectionString.includes('sslmode=require') ||
+    connectionString.includes('supabase.co') ||
+    connectionString.includes('supabase.com');
+  const sanitizedUrl = useSsl
+    ? connectionString.replace(/([?&])sslmode=[^&]*&?/i, '$1').replace(/[?&]$/, '')
+    : connectionString;
+  const poolMax = process.env.VERCEL
+    ? Math.min(env.DATABASE_POOL_MAX, 3)
+    : env.DATABASE_POOL_MAX;
+
   const pool = new Pool({
-    connectionString,
-    max: env.DATABASE_POOL_MAX,
+    connectionString: sanitizedUrl,
+    max: poolMax,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,
     statement_timeout: env.DATABASE_STATEMENT_TIMEOUT_MS,
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   });
 
   pool.on('error', (err) => {

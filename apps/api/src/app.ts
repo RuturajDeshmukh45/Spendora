@@ -40,9 +40,17 @@ export function createApp(deps: AppDependencies): Express {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  const allowedOrigins = env.CORS_ORIGIN.split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const allowedOrigins = new Set(
+    [
+      ...env.CORS_ORIGIN.split(',').map((s) => s.trim()),
+      env.FRONTEND_URL.trim().replace(/\/$/, ''),
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+      process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : '',
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : '',
+    ].filter(Boolean),
+  );
 
   app.use(
     helmet({
@@ -56,17 +64,24 @@ export function createApp(deps: AppDependencies): Express {
   );
 
   app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
-          callback(null, true);
-          return;
-        }
-        callback(new Error('Origin not allowed by CORS policy'));
-      },
-      credentials: true,
-      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key', 'X-Request-Id'],
+    cors((req, callback) => {
+      const origin = req.header('origin');
+      const host = req.header('x-forwarded-host') || req.header('host');
+      const sameHostHttps = host ? `https://${host}` : '';
+      const isAllowed =
+        !origin ||
+        allowedOrigins.has(origin) ||
+        (sameHostHttps !== '' && origin === sameHostHttps);
+      if (isAllowed) {
+        callback(null, {
+          origin: true,
+          credentials: true,
+          methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+          allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key', 'X-Request-Id'],
+        });
+        return;
+      }
+      callback(new Error('Origin not allowed by CORS policy'));
     }),
   );
 

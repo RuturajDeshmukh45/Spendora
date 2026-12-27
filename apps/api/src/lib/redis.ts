@@ -21,6 +21,9 @@ export interface CacheAndQueueClient {
  * never take down core PostgreSQL-backed financial operations.
  */
 export function createRedisClient(redisUrl = env.REDIS_URL): CacheAndQueueClient {
+  if (!redisUrl.trim()) {
+    return createMemoryCacheAndQueue();
+  }
   const redis = new Redis(redisUrl, {
     maxRetriesPerRequest: 1,
     connectTimeout: 2000,
