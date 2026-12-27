@@ -1,4 +1,4 @@
-import { createApp } from './app.js';
+import { createApp } from './createApp.js';
 import { env } from './config/env.js';
 import { createPgDatabase } from './lib/db.js';
 import { logger } from './lib/logger.js';

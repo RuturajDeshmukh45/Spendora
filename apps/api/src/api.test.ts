@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import request from 'supertest';
 import type { QueryResult, QueryResultRow } from 'pg';
-import { createApp } from './app.js';
+import { createApp } from './createApp.js';
 import type { DatabaseClient, DbExecutor } from './lib/db.js';
 import { createMemoryCacheAndQueue } from './lib/redis.js';
 import { processExportJob } from './worker.js';

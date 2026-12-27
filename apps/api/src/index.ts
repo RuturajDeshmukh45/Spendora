@@ -1,4 +1,4 @@
-import { createApp } from './app.js';
+import { createApp } from './createApp.js';
 import { createPgDatabase } from './lib/db.js';
 import { createRedisClient } from './lib/redis.js';
 
