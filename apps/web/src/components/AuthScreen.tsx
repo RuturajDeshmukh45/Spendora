@@ -82,7 +82,7 @@ export function AuthScreen({
     if (!authError) return;
     const messages: Record<string, string> = {
       google_not_configured:
-        'Google Sign-In is not configured yet. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.',
+        'Google Sign-In is not configured yet. Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in your server environment.',
       google_state_invalid: 'Google sign-in session expired. Please try again.',
       google_email_unverified: 'Your Google account email is not verified.',
       google_auth_failed: 'Unable to complete Google sign-in. Please try again.',

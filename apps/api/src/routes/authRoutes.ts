@@ -191,6 +191,18 @@ export function createAuthRouter(deps: {
       return;
     }
 
+    // Ensure OAuth state cookie is issued on the exact host that Google redirects back to
+    try {
+      const callbackUrl = new URL(env.GOOGLE_REDIRECT_URI);
+      const reqHost = (req.header('x-forwarded-host') || req.header('host') || '').toLowerCase();
+      if (reqHost && reqHost !== callbackUrl.host.toLowerCase()) {
+        res.redirect(`${callbackUrl.origin}/api/v1/auth/google`);
+        return;
+      }
+    } catch {
+      // Ignore malformed GOOGLE_REDIRECT_URI and fall through
+    }
+
     const state = generateOpaqueToken(24);
     const secure = env.COOKIE_SECURE || env.NODE_ENV === 'production';
     res.cookie(OAUTH_STATE_COOKIE_NAME, state, {
